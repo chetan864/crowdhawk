@@ -34,8 +34,9 @@ These prices are for the basic version. It can be customised to work with any da
 | The files here, `icons/`, `media/` and `vendor/` | The website and the app's pages |
 | `route.js` | Finds the way out. Used by the pages and the server |
 | [`server/`](server) | The server: a Cloudflare Worker with a D1 database, and its tests |
+| [`python/`](python) | `pip install crowdhawk`: the free Python package for the API (MIT) |
 | [`tools/`](tools) | Writes the web pages and the sample mall |
 
-No passwords or keys are kept here. All rights reserved.
+No passwords or keys are kept here. All rights reserved, except the Python package, which is MIT.
 
 Suggestions are welcome in [issues](https://github.com/chetan864/crowdhawk/issues). The whole CrowdHawk app is for sale; contact details are on the [website](https://chetan864.github.io/crowdhawk/).

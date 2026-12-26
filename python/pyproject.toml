@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crowdhawk"
+version = "0.1.0"
+description = "Let a fire panel, door sensor or your own software close an exit in CrowdHawk, so visitors see another way out."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Chetan Kakkireni"}]
+keywords = ["fire safety", "evacuation", "building", "exit", "wayfinding", "door sensor", "api client"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://chetan864.github.io/crowdhawk/"
+"API reference" = "https://chetan864.github.io/crowdhawk/api.html"
+"Watch it in one minute" = "https://youtu.be/c7jTvVozeEg"
+Source = "https://github.com/chetan864/crowdhawk/tree/main/python"
+Issues = "https://github.com/chetan864/crowdhawk/issues"
+
+[project.scripts]
+crowdhawk = "crowdhawk:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+crowdhawk = ["py.typed"]
