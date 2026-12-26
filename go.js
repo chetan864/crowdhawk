@@ -1,6 +1,6 @@
 // What a visitor sees after scanning a QR code on the wall. The last map is kept on the phone, so it still opens with no internet.
-import {$, h, store, call, keepFresh, imgUrl, when, googleButton} from "./lib.js?b=110";
-import {graph, wayOut, nameOf, isDoor} from "./route.js?b=110"; import {flatRoute} from "./flat.js?b=110";
+import {$, h, store, call, keepFresh, imgUrl, when, googleButton} from "./lib.js?b=120";
+import {graph, wayOut, nameOf, isDoor} from "./route.js?b=120"; import {flatRoute} from "./flat.js?b=120";
 const q = new URLSearchParams(location.search), code = q.get("p") || "", KEY = "map." + code, AVOID = "avoid." + code; let d = null, spot = q.get("s") || "", stairs = store.get("nostairs") !== "1", offline = false, locked = false, drawn = "", fresh = () => {};
 if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 try { d = JSON.parse(store.get(KEY) || "null"); } catch { /* start fresh */ }

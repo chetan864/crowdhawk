@@ -10,8 +10,9 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?b=110">
+<link rel="stylesheet" href="app.css?b=120">
 <link rel="stylesheet" href="peel.css">
+<script src="inapp.js?b=120"></script>
 <title>CrowdHawk API: let your fire panel close an exit</title>
 </head>
 <body>
@@ -81,9 +82,9 @@ CrowdHawk().close("k7m2p9xq")</pre><p><a href="https://pypi.org/project/crowdhaw
   ]
 }</pre><p class="small muted">The problem is <code>blocked</code>, <code>locked</code> or <code>wrong</code> (the map is wrong there). Times are in milliseconds, UTC.</p></section>
 <section class="card"><h2>When something goes wrong</h2><p>The answer has an <code>error</code> in plain words, and one of these numbers:</p><div class="scroll"><table><tbody><tr><td><code>400</code></td><td>Something you sent is wrong, such as closing a QR code spot</td></tr><tr><td><code>401</code></td><td>The key is wrong or was cancelled</td></tr><tr><td><code>403</code></td><td>The place doesn't have Pro, or the call came from a web page</td></tr><tr><td><code>404</code></td><td>That point isn't on the published map</td></tr><tr><td><code>409</code></td><td>No map is published yet</td></tr><tr><td><code>429</code></td><td>Too many calls. Wait a minute</td></tr></tbody></table></div></section>
-<section class="card"><h2>Limits and safety</h2><ul class="tips"><li>The API is part of <a href="./#pricing">CrowdHawk Pro</a>: $9.99 a month or $99 a year (₹928 or ₹9,194 in India), plus tax.</li><li>Up to 3 keys, 60 calls a minute and 5,000 a day. Closing an exit and turning on Leave now still work past those limits, up to 600 calls a minute.</li><li>This is an extra help, not a life-safety link. Don't make your alarm wait for an answer, and don't remove anything your fire rules ask for.</li><li>A key can close and open exits, so keep it on your own server. Calls from web pages are refused.</li><li>We keep a scrambled fingerprint of each key, so we can't show it again.</li><li>Nothing is sent to an AI model. Treat names from the API as plain text in your own software.</li></ul></section>
-<p>Need it to work with a certain fire panel or system? Email <a href="mailto:chetan.vs9202@gmail.com?subject=CrowdHawk%20API">chetan.vs9202@gmail.com</a>. That work is priced separately.</p>
+<section class="card"><h2>Limits and safety</h2><ul class="tips"><li>The API is part of CrowdHawk Pro<span data-web>: $9.99 a month or $99 a year (₹928 or ₹9,194 in India), plus tax. <a href="./#pricing">See plans</a></span></li><li>Up to 3 keys, 60 calls a minute and 5,000 a day. Closing an exit and turning on Leave now still work past those limits, up to 600 calls a minute.</li><li>This is an extra help, not a life-safety link. Don't make your alarm wait for an answer, and don't remove anything your fire rules ask for.</li><li>A key can close and open exits, so keep it on your own server. Calls from web pages are refused.</li><li>We keep a scrambled fingerprint of each key, so we can't show it again.</li><li>Nothing is sent to an AI model. Treat names from the API as plain text in your own software.</li></ul></section>
+<p data-web>Need it to work with a certain fire panel or system? Email <a href="mailto:chetan.vs9202@gmail.com?subject=CrowdHawk%20API">chetan.vs9202@gmail.com</a>. That work is priced separately.</p>
 </main>
-<footer class="foot"><a href="runbooks.html">Runbooks</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms and refunds</a> · <a href="https://chetan864.github.io/">Hawk family</a></footer>
+<footer class="foot"><a href="runbooks.html">Runbooks</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms<span data-web> and refunds</span></a><span data-web> · <a href="https://chetan864.github.io/">Hawk family</a></span></footer>
 </body>
 </html>

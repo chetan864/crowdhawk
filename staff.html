@@ -11,7 +11,8 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?b=110">
+<link rel="stylesheet" href="app.css?b=120">
+<script src="inapp.js?b=120"></script>
 <title>Staff · CrowdHawk</title>
 </head>
 <body>
@@ -43,11 +44,12 @@
 <div data-pane="codes" hidden><div class="card"><div class="between"><h2>QR codes to stick on the wall</h2><button id="printAll" class="main mini" type="button">Print all</button></div><p class="muted">Each code opens the way out from that spot. Stick it only at the spot it names, next to the fire notice.</p><ul class="list" id="codes"></ul></div><div class="card" id="visitLink"><h2>A link to send before a visit</h2><p id="visitText" class="muted"></p><button id="copyVisit" class="mini" type="button">Copy the link</button></div></div>
 <div data-pane="more" hidden><div class="card" id="pro"></div><div class="card" id="people"></div><div class="card" id="access"></div><div class="card" id="api"></div><div class="card" id="set"></div></div>
 </section>
+<p id="delBox" class="small" hidden></p>
 </main>
-<footer class="foot"><a href="runbooks.html">Runbooks</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms and refunds</a> · <a href="https://chetan864.github.io/">Hawk family</a></footer>
+<footer class="foot"><a href="runbooks.html">Runbooks</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms<span data-web> and refunds</span></a><span data-web> · <a href="https://chetan864.github.io/">Hawk family</a></span></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="poster" aria-hidden="true"></div>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="staff.js?b=110"></script>
+<script type="module" src="staff.js?b=120"></script>
 </body>
 </html>

@@ -67,3 +67,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px 
 #shut [aria-pressed=true]{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}#from{margin-bottom:4px}
 @media(min-width:900px){body:has(main.xl) .top,body:has(main.xl) .foot{max-width:1180px}}
 .qr img{display:block;width:100%;height:auto}
+
+.play [data-web]{display:none!important}

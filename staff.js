@@ -1,5 +1,5 @@
-import {$, h, store, call, toast, googleButton, keepFresh, getPaddle, localPrices, installer, twice, imgUrl, when} from "./lib.js?b=110";
-import {check, nameOf, isDoor, TYPES, graph, wayOut} from "./route.js?b=110"; import {View3D} from "./view3d.js?b=110"; import {s, picture, COLORS} from "./flat.js?b=110";
+import {$, h, store, call, toast, googleButton, keepFresh, getPaddle, localPrices, installer, twice, imgUrl, when} from "./lib.js?b=120";
+import {check, nameOf, isDoor, TYPES, graph, wayOut} from "./route.js?b=120"; import {View3D} from "./view3d.js?b=120"; import {s, picture, COLORS} from "./flat.js?b=120";
 const sameReports = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let me = null, place = null, tab = "exits", urls = {}, dUrls = {};
 const show = id => { for (const x of ["signin", "setup", "work"]) $(x).hidden = x !== id; $("signOut").hidden = id === "signin"; };
@@ -7,11 +7,13 @@ const link = (file, o) => { const u = new URL(file, location.href); for (const [
 const put = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(Boolean)), btn = (text, fn, cls = "mini") => h("button", {cls, type: "button", on: {click: async e => { const b = e.currentTarget; b.disabled = true; try { await fn(); } catch (er) { toast(er.message); } b.disabled = false; }}}, text);
 const P = path => `/places/${place.id}${path || ""}`;
 installer($("installBtn"), $("installNote"));
-const wantsPro = () => location.hash === "#get-pro"; if (wantsPro()) for (const x of document.querySelectorAll(".proNote")) x.hidden = false;
+const wantsPro = () => location.hash === "#get-pro" && !window.inPlayApp; if (wantsPro()) for (const x of document.querySelectorAll(".proNote")) x.hidden = false;
 
 async function start() {
   if (!store.get("session")) return signIn();
   try { me = await call("GET", "/me"); } catch (e) { if (e.status === 401) return signIn(); $("status").textContent = e.message; setTimeout(start, 6000); return; }
+  $("delBox").hidden = me.places.some(p => p.owner);   // an owner deletes the place and account together, in Settings
+  $("delBox").replaceChildren(twice("Delete my account", "Tap again to delete it", async () => { await call("DELETE", "/me"); store.set("session", ""); location.href = "./"; }));
   $("status").textContent = ""; if (!me.places.length) return show("setup");
   show("work"); use(me.places.find(p => p.id === store.get("place")) || me.places[0]);
   if (me.alerts?.length) put($("alerts"), h("div", {cls: "card"}, h("h2", {text: "Payments to look at"}), me.alerts.map(a => h("p", {}, a.detail + " ", btn("Done", async () => { await call("DELETE", "/alerts/" + a.id); $("alerts").replaceChildren(); })))));
@@ -93,7 +95,7 @@ $("floorFile").addEventListener("change", async () => {
 $("imdfFile").addEventListener("change", async () => {
   const file = $("imdfFile").files[0]; $("imdfFile").value = ""; if (!file) return; const box = $("imdfBox"), msg = t => { box.hidden = false; put(box, h("p", {text: t}), btn("Close", () => { box.hidden = true; })); }; msg("Reading the file…");
   try {
-    const {unzip, buildings, readImdf, paint} = await import("./imdf.js?b=110"), files = await unzip(await file.arrayBuffer()), list = buildings(files); let pick = list[0]?.id || "", got; const max = place.limits.floors;
+    const {unzip, buildings, readImdf, paint} = await import("./imdf.js?b=120"), files = await unzip(await file.arrayBuffer()), list = buildings(files); let pick = list[0]?.id || "", got; const max = place.limits.floors;
     const show = () => {
       let text, ok = false; try { got = readImdf(files, pick, uid); const n = t => got.points.filter(p => t.includes(p.t)).length, many = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`; ok = got.floors.length <= max; text = ok ? `Found ${many(got.floors.length, "floor")}, ${many(n(["exit", "entry"]), "door")} to the outside, ${many(new Set(got.points.filter(p => p.t === "stairs").map(p => p.n)).size, "staircase")} and ${many(n(["refuge"]), "safe waiting place")}.` : `This building has ${got.floors.length} floors. You can have up to ${max}.`; } catch (e) { text = e.message; }
       const old = E.map.floors.length, add = async () => {
@@ -166,7 +168,8 @@ async function drawMore(newKey) {
   put($("api"), h("h2", {text: "Connect your own systems (API)"}), h("p", {cls: "muted small"}, "A fire panel, door sensor or building system can close an exit here by itself. ", h("a", {href: "api.html"}, "How to connect")), newKey ? h("div", {cls: "secret"}, h("p", {}, h("b", {text: "Your new key, shown only once"})), h("code", {text: newKey}), btn("Copy", async () => { await navigator.clipboard.writeText(newKey); toast("Copied."); })) : null,
     p.pro ? [h("ul", {cls: "list"}, p.keys.map(k => h("li", {}, h("span", {}, k.name, h("small", {cls: "muted", text: ` · ends in ${k.tail}`})), twice("Cancel", "Tap again to cancel it", async () => got(await call("DELETE", P("/keys/" + k.id))))))), ask("Name of the system", "", 40, async v => { const n = await call("POST", P("/keys"), {name: v}); Object.assign(place, n, {draft: place.draft, rev: place.rev}); drawMore(n.key); }, "Make a key")] : h("p", {text: "This is part of CrowdHawk Pro."}));
   put($("set"), h("h2", {text: "Settings"}), h("p", {cls: "muted small", text: "Name of your place"}), ask("Name of your place", p.name, 60, async v => { got(await call("PATCH", P(), {name: v})); $("placeTitle").textContent = place.name; toast("Saved."); }), h("p", {cls: "small", style: "margin-top:16px"}, twice("Delete my account and this place", "Tap again to delete everything", async () => { await call("DELETE", "/me"); store.set("session", ""); location.href = "./"; }, "text")), h("p", {cls: "muted small", text: "Take down the QR codes first. They stop working at once."}));
-  const box = $("pro"); if (p.pro) { put(box, h("h2", {text: "CrowdHawk Pro is on"}), h("p", {text: `Until ${when(p.proUntil)}. To cancel, use the link in Paddle's email. Your published map and closing exits keep working even if Pro ends.`})); return; }
+  const box = $("pro"); if (p.pro) { put(box, h("h2", {text: "CrowdHawk Pro is on"}), h("p", {text: `Until ${when(p.proUntil)}. ${window.inPlayApp ? "" : "To cancel, use the link in Paddle's email. "}Your published map and closing exits keep working even if Pro ends.`})); return; }
+  if (window.inPlayApp) { box.hidden = true; return; }   // nothing is sold inside the Google Play app
   let pl; try { pl = await call("GET", "/plans"); } catch { return; } const price = pl.on ? await localPrices(pl) : {month: pl.currency === "INR" ? "₹928" : "$9.99", year: pl.currency === "INR" ? "₹9,194" : "$99"};
   const buy = kind => async () => { const c = await call("POST", P("/checkout"), {plan: kind}), pad = await getPaddle(async () => { toast("Thank you. Pro starts in a moment."); for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 2500)); const n = await call("GET", P()); if (n.pro) { got(n); return; } } }); pad.Checkout.open({items: [{priceId: c.priceId, quantity: 1}], customData: c.customData, customer: {email: me.email}}); };
   put(box, h("h2", {text: "CrowdHawk Pro"}), h("p", {text: `${pl.pro.floors} floors, ${pl.pro.spots} QR code spots, ${pl.pro.staff} people and the API. Now you have ${L.floors} floors, ${L.spots} spots and ${L.staff} people.`}), pl.on ? h("div", {cls: "row"}, btn(`${price.month} a month + tax`, buy("month"), "main"), btn(`${price.year} a year + tax`, buy("year"), "")) : h("p", {cls: "muted", text: `Goes on sale soon: ${price.month} a month or ${price.year} a year, plus tax.`}));
