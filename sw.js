@@ -1,5 +1,5 @@
 // Keeps CrowdHawk's own files, and floor pictures already seen, on the device. A map opened once still opens with no internet.
-const CACHE = "crowdhawk-1.1.0", MAPS = "crowdhawk-maps";
+const CACHE = "crowdhawk-1.1.1", MAPS = "crowdhawk-maps";
 const SHELL = ["./", "index.html", "staff.html", "go.html", "api.html", "runbooks.html", "privacy.html", "terms.html", "app.css", "peel.css", "lib.js", "route.js", "view3d.js", "flat.js", "home.js", "staff.js", "go.js", "sample.js", "imdf.js", "media/plan-0.svg", "media/plan-1.svg", "media/plan-2.svg", "config.json", "vendor/qrcode.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("crowdhawk-") && k !== CACHE && k !== MAPS).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
