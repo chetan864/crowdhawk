@@ -2,6 +2,8 @@
 
 [Website](https://chetan864.github.io/crowdhawk/) · [Runbooks](https://chetan864.github.io/crowdhawk/runbooks.html) · [API](https://chetan864.github.io/crowdhawk/api.html)
 
+[Watch: anyone can report a blocked exit](https://youtu.be/3SlwkLfvZjI)
+
 **When an exit is blocked, show everyone another way out.** Visitors scan a QR code and see the way out from where they stand. Staff close an exit or a staircase with one tap, and it changes for everyone.
 
 For malls, hospitals, hotels, event venues and any other building where people may not know the way.
