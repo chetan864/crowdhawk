@@ -9,7 +9,7 @@ import {cleanMap, check, nameOf} from "../route.js";
 export const DAY = 86400000;
 export const FREE = {floors: 2, spots: 10, staff: 2, pro: false};          // staff counts the owner
 export const PRO = {floors: 12, spots: 300, staff: 25, pro: true};         // pro: also the API
-export const PLANS = {month: {usd: 9.99, inr: 928, price: "", days: 31}, year: {usd: 99, inr: 9194, price: "", days: 366}};
+export const PLANS = {month: {usd: 9.99, inr: 928, price: "pri_01maryndpy7z9eta7bmqsm5j8c", days: 31}, year: {usd: 99, inr: 9194, price: "pri_01maryq96n8frj7v6cdemrr17p", days: 366}};
 const CLIENT_ID = "515574244705-b6mcjm9l94vfh5kbv5n8vfdqucpcuusj.apps.googleusercontent.com"; // Google sign-in for the Hawk apps. Public.
 const SESSION_DAYS = 30, GRACE = 2 * DAY, IMAGE_MAX = 900000, IMAGES = 40;
 export const API = {keys: 3, perMinute: 60, perDay: 5000};

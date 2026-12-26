@@ -149,7 +149,7 @@ function check(map) {
 var DAY = 864e5;
 var FREE = { floors: 2, spots: 10, staff: 2, pro: false };
 var PRO = { floors: 12, spots: 300, staff: 25, pro: true };
-var PLANS = { month: { usd: 9.99, inr: 928, price: "", days: 31 }, year: { usd: 99, inr: 9194, price: "", days: 366 } };
+var PLANS = { month: { usd: 9.99, inr: 928, price: "pri_01maryndpy7z9eta7bmqsm5j8c", days: 31 }, year: { usd: 99, inr: 9194, price: "pri_01maryq96n8frj7v6cdemrr17p", days: 366 } };
 var CLIENT_ID = "515574244705-b6mcjm9l94vfh5kbv5n8vfdqucpcuusj.apps.googleusercontent.com";
 var SESSION_DAYS = 30;
 var GRACE = 2 * DAY;
