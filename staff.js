@@ -6,6 +6,7 @@ const link = (file, o) => { const u = new URL(file, location.href); for (const [
 const put = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(Boolean)), btn = (text, fn, cls = "mini") => h("button", {cls, type: "button", on: {click: async e => { const b = e.currentTarget; b.disabled = true; try { await fn(); } catch (er) { toast(er.message); } b.disabled = false; }}}, text);
 const P = path => `/places/${place.id}${path || ""}`;
 installer($("installBtn"), $("installNote"));
+const wantsPro = () => location.hash === "#get-pro"; if (wantsPro()) for (const x of document.querySelectorAll(".proNote")) x.hidden = false;
 
 async function start() {
   if (!store.get("session")) return signIn();
@@ -32,7 +33,7 @@ const told = p => { if (p.t !== "spot") return `${nameOf(p)} is ${place.closed.i
 let poll; async function use(p) {
   const other = place?.id !== p.id; place = p; store.set("place", p.id); $("placeTitle").textContent = p.name;
   put($("places"), me.places.length > 1 ? me.places.map(x => btn(x.name, () => use(x), "mini")) : []);
-  if (other) { E.map = null; if (!p.live) tab = p.owner ? "map" : "exits"; }
+  if (other) { E.map = null; if (!p.live) tab = p.owner ? "map" : "exits"; if (wantsPro() && p.owner) tab = "more"; }
   for (const b of $("tabs").children) { b.hidden = !p.owner && b.dataset.tab !== "exits" && b.dataset.tab !== "codes"; }
   urls = Object.fromEntries(await Promise.all((p.live?.floors || []).map(async f => [f.id, await imgUrl(f.img)]))); go(tab); drawExits();
   if (!poll) poll = keepFresh(async () => { if (!place?.live) return 20; try { const n = await call("GET", P()); $("status").textContent = ""; if (n.v !== place.v || n.published !== place.published) { Object.assign(place, n, {draft: place.draft, rev: place.rev, changed: place.changed}); drawExits(); } } catch (e) { if (e.status === 401) { signIn(); return 0; } $("status").textContent = e.offline ? "No connection. What you see may be out of date, and you can't close an exit here until it's back." : e.message; } return 10; });
