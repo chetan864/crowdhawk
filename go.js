@@ -30,7 +30,7 @@ else {
       const n = d && !offline ? await call("GET", `/p/${code}/now`) : null;
       if (n && n.map === d.published && n.v === d.v) d.at = n.at; else if (n && n.map === d.published && !d.stale) Object.assign(d, n, {map: d.map}); else { const x = await call("GET", "/p/" + code); d = x; }
       offline = false; store.set(KEY, JSON.stringify(d));
-    } catch (e) { if (e.status === 404) { d = null; store.set(KEY, ""); $("page").hidden = true; $("offText").textContent = e.message; } else { offline = true; if (!d) $("offText").textContent = "No connection. Follow the green exit signs and staff. Don't use the lifts."; } }
+    } catch (e) { if (e.status === 404 || e.status === 401) { d = null; store.set(KEY, ""); $("page").hidden = true; $("offText").textContent = e.status === 404 ? e.message : "This map link isn't complete. Scan the QR code again. In an emergency, follow the green exit signs and staff."; } else { offline = true; if (!d) $("offText").textContent = "No connection. Follow the green exit signs and staff. Don't use the lifts."; } }
     await draw(); return d?.alarm ? 8 : offline ? 6 : 25;
   });
   addEventListener("online", fresh);
