@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://crowdhawk-api.chetan-vs9202.workers.dev; connect-src 'self' https://crowdhawk-api.chetan-vs9202.workers.dev; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a7040">
+<meta name="description" content="The way out from where you are.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css?b=100">
+<title>Way out · CrowdHawk</title>
+</head>
+<body class="go">
+<header class="top"><a class="brand" href="./"><img src="icons/icon-192.png" alt="" width="34" height="34">CrowdHawk</a></header>
+<main>
+<div id="leave" class="leave" role="alert" hidden><b>Leave the building now</b>Walk, don't run. Follow staff.</div>
+<div id="off" class="card" hidden><h1>Way out</h1><p id="offText">Loading the map. If you need to leave now, follow the green exit signs.</p></div>
+<div id="page" hidden>
+<p id="net" class="warnbox" role="status" hidden></p>
+<p class="muted" id="place"></p>
+<div aria-live="polite"><h1 id="title"></h1>
+<div id="none" class="leave" hidden><b>No open way out from here</b>Stay with staff and do what they say. If you're alone, call the emergency number and say where you are.</div>
+<ol class="steps" id="steps"></ol></div>
+<p class="rule"><b>Don't use the lifts.</b>If staff or a green exit sign tell you something different, follow them.</p>
+<label class="check"><input type="checkbox" id="noStairs">I can't use stairs</label>
+<div id="maps"></div>
+<details class="card" id="whereBox"><summary>I'm somewhere else</summary><label for="where">Where are you?</label><select id="where"></select></details>
+<p class="small muted"><span id="by"></span> CrowdHawk doesn't know who you are. <a href="privacy.html">Privacy</a></p>
+</div>
+<noscript><div class="card">This page needs JavaScript. Follow the green exit signs and staff. Don't use the lifts.</div></noscript>
+</main>
+<script type="module" src="go.js?b=100"></script>
+</body>
+</html>
