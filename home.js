@@ -1,5 +1,5 @@
-import {$, h, call, localPrices, installer, toast} from "./lib.js?b=100";
-import {SAMPLE, PLANS} from "./sample.js?b=100"; import {View3D} from "./view3d.js?b=100"; import {graph, wayOut, nameOf} from "./route.js?b=100";
+import {$, h, call, localPrices, installer, toast} from "./lib.js?b=110";
+import {SAMPLE, PLANS} from "./sample.js?b=110"; import {View3D} from "./view3d.js?b=110"; import {graph, wayOut, nameOf} from "./route.js?b=110";
 installer($("installBtn"), $("installNote"));
 // Try it: close an exit in the made-up mall and watch everyone's way out change.
 let closed = [], from = "foo2"; const g = graph(SAMPLE), F = id => SAMPLE.floors.find(f => f.id === id).name, view = new View3D($("view"), {onTap: id => { const p = g.P.get(id); if (p.t === "spot") { from = id; draw(); } else if (["exit", "entry", "stairs"].includes(p.t)) flip(id); }});

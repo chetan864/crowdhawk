@@ -19,7 +19,7 @@ export async function call(method, path, body) {
   if (token) headers.Authorization = "Bearer " + token;
   let r; try { r = await fetch(apiBase + path, {method, headers, body: body ? JSON.stringify(body) : undefined, credentials: "omit", cache: "no-store"}); } catch { throw Object.assign(new Error("No internet connection."), {offline: true}); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { if (r.status === 401) store.set("session", ""); throw Object.assign(new Error(d.error || "That didn't work. Try again."), {status: r.status}); }
+  if (!r.ok) { if (r.status === 401) store.set("session", ""); throw Object.assign(new Error(d.error || "That didn't work. Try again."), {status: r.status, private: !!d.private}); }
   return d;
 }
 let tt; export function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3500); }
@@ -43,6 +43,12 @@ export function installer(btn, note) {
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; });
   addEventListener("appinstalled", () => { btn.hidden = note.hidden = true; });
   btn.addEventListener("click", async () => { if (ask) { ask.prompt(); await ask.userChoice; ask = null; } else note.hidden = !note.hidden; });
+}
+// Shows Google's own button, and keeps the sign-in on this device.
+export async function googleButton(el, done, failed) {
+  const {googleClientId} = await config(); await loadScript("https://accounts.google.com/gsi/client");
+  google.accounts.id.initialize({client_id: googleClientId, auto_select: false, use_fedcm_for_prompt: true, callback: async r => { try { store.set("session", (await call("POST", "/auth/google", {credential: r.credential})).token); done(); } catch (e) { failed(e); } }});
+  el.replaceChildren(); google.accounts.id.renderButton(el, {theme: "outline", size: "large", text: "signin_with", shape: "pill", width: 260});
 }
 let paddle;
 export async function getPaddle(onDone = () => {}) {

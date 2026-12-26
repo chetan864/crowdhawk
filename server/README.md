@@ -1,7 +1,7 @@
 # CrowdHawk server
 
 - **Worker `crowdhawk-api`**: paste `dist/crowdhawk-worker.js` into the Cloudflare editor.
-- **D1 database `crowdhawk`**, bound as `DB`. Create the tables with `schema.sql`.
+- **D1 database `crowdhawk`**, bound as `DB`. Create the tables with `schema.sql`. A database made before version 1.1 needs `upgrade-1.1.sql`, once, before the new server goes online.
 - **Cron** `20 2 * * *`: clears old counts, records older than 400 days, and unused pictures.
 - **Secret `PADDLE_WEBHOOK_SECRET`**: proves a payment message is from Paddle. Pro goes on sale once this and the two price ids in `worker.js` are set.
 

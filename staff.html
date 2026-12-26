@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?b=100">
+<link rel="stylesheet" href="app.css?b=110">
 <title>Staff · CrowdHawk</title>
 </head>
 <body>
@@ -27,27 +27,27 @@
 <section id="work" hidden>
 <h1 id="placeTitle"></h1><div id="alerts"></div><div id="places" class="chips"></div>
 <nav class="chips" id="tabs" aria-label="Parts of this page"><button type="button" data-tab="exits">Exits</button><button type="button" data-tab="map">Map</button><button type="button" data-tab="codes">QR codes</button><button type="button" data-tab="more">People and settings</button></nav>
-<div data-pane="exits"><p id="notLive" class="card" hidden></p><div id="liveBox"><p id="stuck" class="leave" role="alert" hidden></p><div class="wide2"><div>
+<div data-pane="exits"><p id="notLive" class="card" hidden></p><div id="liveBox"><p id="stuck" class="leave" role="alert" hidden></p><div id="reports" class="warnbox" role="status" hidden><h2>People reported a problem</h2><p class="small">Nothing has changed for visitors yet. Send someone to look, then close it or say it's clear.</p><ul class="list" id="reportList"></ul></div><div class="wide2"><div>
 <div class="view"><canvas id="view" role="img" aria-label="The building in 3D. The list has every exit and stairs."></canvas><div class="zoom"><button id="zout" aria-label="Smaller">−</button><button id="zin" aria-label="Bigger">+</button></div><p class="hint">Drag to turn it. Tap a QR spot to see its way out.</p></div>
 <ul class="key"><li><i class="k-exit"></i>Exit and way out</li><li><i class="k-stairs"></i>Stairs</li><li><i class="k-safe"></i>Safe waiting place</li><li><i class="k-spot"></i>QR code spot</li><li><i class="k-shut"></i>Closed</li></ul><label class="check"><input type="checkbox" id="noStairs">Show ways out without stairs</label><p id="picked" aria-live="polite"></p>
 <details class="card"><summary>What changed, and who did it</summary><ul class="list" id="log"></ul></details></div><div>
 <div class="card"><h2>Exits, stairs and corridors</h2><p class="muted small">Close one, and every visitor's way out changes.</p><ul class="list" id="points"></ul></div>
 <div id="alarmBox" class="card"></div></div></div></div></div>
 <div data-pane="map" hidden><input type="file" id="floorFile" accept="image/png,image/jpeg,image/webp" hidden>
-<div id="floors" class="chips"></div><div id="noFloor" class="card"><h2>Add your ground floor</h2><p>Use a picture of the floor plan: a scan, a screenshot of a PDF, or a clear photo of the evacuation plan on the wall. Start with the lowest floor.</p></div>
+<input type="file" id="imdfFile" accept=".zip,.imdf,application/zip" hidden><div id="floors" class="chips"></div><div id="imdfBox" class="card" role="status" hidden></div><div id="noFloor" class="card"><h2>Add your ground floor</h2><p>Use a picture of the floor plan: a scan, a screenshot of a PDF, or a clear photo of the evacuation plan on the wall. Start with the lowest floor.</p><p class="muted small">Big building with its own digital maps? If your maps team can export an IMDF file (Apple's indoor map format), tap Import IMDF.</p></div>
 <div id="editBox"><div class="tools" id="tools"></div><p id="help" class="muted"></p><div class="wide2"><div><div class="edit" id="edit"></div><div class="row gap"><label class="check"><input type="checkbox" id="chain" checked>Join each new point to the last one</label><button id="eout" class="mini" type="button" aria-label="Zoom out">−</button><button id="ein" class="mini" type="button" aria-label="Zoom in">+</button></div></div><div class="card" id="point"></div></div></div>
 <p id="saved" class="muted" role="status"></p>
 <div class="card" id="probBox"><h2>Check before you publish</h2><ul class="probs" id="probs"></ul>
 <form id="pubForm" novalidate><label for="approver">Who checked this map? <span>Your fire safety officer, or the person responsible by law</span></label><input id="approver" maxlength="80" autocomplete="off" aria-describedby="pubErr">
 <label class="check"><input type="checkbox" id="okd">They walked these ways out and say they're right</label><p id="pubNote" class="muted small"></p><p id="pubErr" class="err" aria-live="polite"></p><button id="pubBtn" class="main">Publish to visitors</button></form></div></div>
-<div data-pane="codes" hidden><div class="card"><div class="between"><h2>QR codes to stick on the wall</h2><button id="printAll" class="main mini" type="button">Print all</button></div><p class="muted">Each code opens the way out from that spot. Stick it only at the spot it names, next to the fire notice.</p><ul class="list" id="codes"></ul></div></div>
-<div data-pane="more" hidden><div class="card" id="pro"></div><div class="card" id="people"></div><div class="card" id="api"></div><div class="card" id="set"></div></div>
+<div data-pane="codes" hidden><div class="card"><div class="between"><h2>QR codes to stick on the wall</h2><button id="printAll" class="main mini" type="button">Print all</button></div><p class="muted">Each code opens the way out from that spot. Stick it only at the spot it names, next to the fire notice.</p><ul class="list" id="codes"></ul></div><div class="card" id="visitLink"><h2>A link to send before a visit</h2><p id="visitText" class="muted"></p><button id="copyVisit" class="mini" type="button">Copy the link</button></div></div>
+<div data-pane="more" hidden><div class="card" id="pro"></div><div class="card" id="people"></div><div class="card" id="access"></div><div class="card" id="api"></div><div class="card" id="set"></div></div>
 </section>
 </main>
 <footer class="foot"><a href="runbooks.html">Runbooks</a> · <a href="api.html">API</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms and refunds</a> · <a href="https://chetan864.github.io/">Hawk family</a></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="poster" aria-hidden="true"></div>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="staff.js?b=100"></script>
+<script type="module" src="staff.js?b=110"></script>
 </body>
 </html>

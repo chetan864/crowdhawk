@@ -20,7 +20,8 @@ function cleanMap(m) {
   for (const p of m.points) {
     if (!p || !idOk(p.id) || P.has(p.id) || !F.has(p.f) || !Object.hasOwn(TYPES, p.t)) return null;
     const c = { id: p.id, f: p.f, x: +num(p.x, 0, 1).toFixed(4), y: +num(p.y, 0, F.get(p.f).h).toFixed(4), t: p.t, n: text(p.n, 40) };
-    if (p.s && (p.t === "exit" || p.t === "entry")) c.s = 1;
+    if (p.s && isDoor(p)) c.s = 1;
+    if (isDoor(p) && Array.isArray(p.g) && p.g.length === 2 && Math.abs(p.g[0]) <= 90 && Math.abs(p.g[1]) <= 180 && p.g.every(Number.isFinite)) c.g = p.g.map((v) => +v.toFixed(6));
     P.set(c.id, c);
     points.push(c);
   }
@@ -156,6 +157,9 @@ var GRACE = 2 * DAY;
 var IMAGE_MAX = 9e5;
 var IMAGES = 40;
 var API = { keys: 3, perMinute: 60, perDay: 5e3 };
+var MEMBERS = 500;
+var MEMBER_DAYS = 7;
+var REPORTS = { blocked: "blocked", locked: "locked", wrong: "not like the map" };
 var clip = (s, n) => (typeof s === "string" ? s : "").replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 var enc = new TextEncoder();
 var b64u = (bytes2) => btoa(String.fromCharCode(...bytes2)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -165,13 +169,14 @@ var newId = () => Array.from(bytes(12), (x) => x.toString(16).padStart(2, "0")).
 var newCode = () => Array.from(bytes(8), (x) => "23456789abcdefghjkmnpqrstuvwxyz"[x % 31]).join("");
 var isEmail = (e) => /^[^\s@,;<>"]{1,64}@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(e) && e.length <= 120;
 var HttpError = class extends Error {
-  constructor(status, msg) {
+  constructor(status, msg, more) {
     super(msg);
     this.status = status;
+    this.more = more;
   }
 };
-var fail = (status, msg) => {
-  throw new HttpError(status, msg);
+var fail = (status, msg, more) => {
+  throw new HttpError(status, msg, more);
 };
 var ISSUERS = /* @__PURE__ */ new Set(["accounts.google.com", "https://accounts.google.com"]);
 var JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
@@ -205,7 +210,7 @@ async function verifyGoogleToken(token, clientId, { fetchFn = fetch, now = Date.
   const t = Math.floor(now / 1e3);
   if (!(claims.exp > t) || !(claims.iat <= t + 300)) throw new Error("token expired");
   if (!claims.sub) throw new Error("no account id");
-  return { sub: String(claims.sub), email: claims.email_verified === true ? String(claims.email || "").toLowerCase() : "" };
+  return { sub: String(claims.sub), email: claims.email_verified === true ? String(claims.email || "").toLowerCase() : "", hd: String(claims.hd || "").toLowerCase().slice(0, 120) };
 }
 async function hmac(secret, text2) {
   const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -275,7 +280,7 @@ async function under(db, k, max, ends) {
 var sha = async (text2) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text2))), (x) => x.toString(16).padStart(2, "0")).join("");
 var perMinute = /* @__PURE__ */ new Map();
 var asObject = (b) => b && typeof b === "object" && !Array.isArray(b) ? b : {};
-var OWNED = ["images", "log", "api_keys", "staff"];
+var OWNED = ["images", "log", "api_keys", "staff", "members", "reports"];
 var KINDS = { jpeg: [255, 216, 255], png: [137, 80, 78, 71], webp: [82, 73, 70, 70] };
 async function route(req, env, deps) {
   const url = new URL(req.url), path = url.pathname.replace(/\/+$/, "") || "/", method = req.method, db = env.DB, now = deps.now ? deps.now() : Date.now();
@@ -286,17 +291,54 @@ async function route(req, env, deps) {
     const india = (req.headers.get("CF-IPCountry") || req.cf?.country) === "IN";
     return { on: selling(env), currency: india ? "INR" : "USD", free: FREE, pro: PRO, plans: Object.entries(PLANS).map(([k, p]) => ({ kind: k, usd: p.usd, inr: p.inr, priceId: p.price })) };
   }
+  const signedIn = async () => {
+    const s = await readSession((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), (await secrets(env)).session, now);
+    return s && one(db, "SELECT * FROM users WHERE id = ?", s.u);
+  };
+  const mayOpen = async (p) => {
+    if (!p.priv) return false;
+    const u = await signedIn();
+    if (u) {
+      if (p.owner === u.id || await one(db, "SELECT 1 AS x FROM staff WHERE place_id = ?1 AND email = ?2 UNION SELECT 1 FROM members WHERE place_id = ?1 AND email = ?2", p.id, u.email)) return false;
+      if (p.domain && u.hd === p.domain) {
+        if (now - u.last_seen < MEMBER_DAYS * DAY) return false;
+        if (!p.alarm) fail(401, "Sign in again to open this map.", { private: true });
+      }
+    }
+    if (p.alarm) return true;
+    if (!u) fail(401, "This map is only for people who work here. Sign in to open it.", { private: true });
+    fail(403, "This account can't open this map. Use your work account, or ask the person who looks after the building to add you.", { private: true });
+  };
   if ((m = path.match(/^\/p\/([a-z0-9]{8})(\/now)?$/)) && method === "GET") {
-    const p = await one(db, `SELECT name, live_at, approver, closed, alarm, v${m[2] ? "" : ", live"} FROM places WHERE code = ? AND live_at IS NOT NULL`, m[1]);
+    const p = await one(db, `SELECT id, owner, priv, domain, name, live_at, approver, closed, alarm, v${m[2] ? "" : ", live"} FROM places WHERE code = ? AND live_at IS NOT NULL`, m[1]);
     if (!p) fail(404, "This map isn't in use. Follow the exit signs and ask staff.");
-    const live = { v: p.v, at: now, closed: JSON.parse(p.closed), alarm: !!p.alarm };
+    const guest = await mayOpen(p), live = { v: p.v, at: now, closed: JSON.parse(p.closed), alarm: !!p.alarm, priv: !!p.priv, guest };
     return m[2] ? { ...live, map: p.live_at } : { ...live, name: p.name, map: JSON.parse(p.live), published: p.live_at, approver: p.approver };
   }
+  if ((m = path.match(/^\/p\/([a-z0-9]{8})\/report$/)) && method === "POST") {
+    const p = await one(db, "SELECT id, owner, priv, domain, alarm, live, closed FROM places WHERE code = ? AND live_at IS NOT NULL", m[1]);
+    if (!p) fail(404, "This map isn't in use. Tell a staff member.");
+    await mayOpen(p);
+    const kind = String(body.kind), pt = JSON.parse(p.live).points.find((x) => x.id === body.point);
+    if (!Object.hasOwn(REPORTS, kind) || !pt || pt.t === "spot" || pt.t === "path" && !pt.n) fail(400, "Choose what is wrong, and where.");
+    if (kind !== "wrong" && JSON.parse(p.closed).includes(pt.id)) return { ok: true, closed: true };
+    const slot = Math.floor(now / 6e5), ip = req.headers.get("CF-Connecting-IP") || "", who = b64u((await hmac((await secrets(env)).salt, `report:${slot}:${ip}`)).slice(0, 12));
+    if (!await under(db, `rep:${p.id}:${who}`, 30, now + 12e5) || !await under(db, `rep:${p.id}:${slot}`, 300, now + 12e5)) fail(429, "Many reports came in just now. Tell a staff member directly.");
+    await run(db, "INSERT INTO reports (id, place_id, point, kind, n, first, last) VALUES (?1,?2,?3,?4,1,?5,?5) ON CONFLICT (place_id, point, kind) DO UPDATE SET n = n + 1, last = excluded.last", newId(), p.id, pt.id, kind, now);
+    return { ok: true };
+  }
+  const reportsOf = async (id, live) => {
+    const rows = live ? await all(db, "SELECT id, point, kind, n, first, last FROM reports WHERE place_id = ? ORDER BY last DESC, rowid DESC LIMIT 50", id) : [];
+    if (!rows.length) return [];
+    const on = new Set(JSON.parse(live).points.map((x) => x.id));
+    return rows.filter((r) => on.has(r.point));
+  };
   const setClosed = async (p, id, on, who) => {
     const pt = p.live && JSON.parse(p.live).points.find((x) => x.id === id);
     if (!pt) fail(404, "That point isn't on the published map.");
     if (pt.t === "spot") fail(400, "A QR code spot can't be closed. Close the exit, the stairs or the corridor.");
     const n = await run(db, on ? "UPDATE places SET closed = json_insert(closed, '$[#]', ?1), v = v + 1 WHERE id = ?2 AND NOT EXISTS (SELECT 1 FROM json_each(closed) WHERE value = ?1)" : "UPDATE places SET closed = (SELECT json_group_array(value) FROM json_each(places.closed) WHERE value <> ?1), v = v + 1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM json_each(closed) WHERE value = ?1)", id, p.id);
+    if (on) await run(db, "DELETE FROM reports WHERE place_id = ? AND point = ? AND kind <> 'wrong'", p.id, id);
     if (n) await note(p.id, who, `${on ? "Closed" : "Opened"} ${nameOf(pt)} (${JSON.parse(p.live).floors.find((f) => f.id === pt.f).name})`);
   };
   const setAlarm = async (p, on, who) => {
@@ -321,7 +363,12 @@ async function route(req, env, deps) {
     if (now - (k.last_used || 0) > 36e5) await run(db, "UPDATE api_keys SET last_used = ? WHERE id = ?", now, k.key_id);
     const who = "API: " + k.key_name, state = async () => {
       const r = await one(db, "SELECT name, live, closed, alarm FROM places WHERE id = ?", k.id), map = r.live && JSON.parse(r.live), shut = new Set(JSON.parse(r.closed));
-      return { place: r.name, leave_now: !!r.alarm, points: map ? map.points.filter((x) => !["spot", "path"].includes(x.t) || shut.has(x.id)).map((x) => ({ id: x.id, type: x.t, name: nameOf(x), floor: map.floors.find((f) => f.id === x.f).name, closed: shut.has(x.id) })) : [] };
+      return {
+        place: r.name,
+        leave_now: !!r.alarm,
+        points: map ? map.points.filter((x) => !["spot", "path"].includes(x.t) || shut.has(x.id)).map((x) => ({ id: x.id, type: x.t, name: nameOf(x), floor: map.floors.find((f) => f.id === x.f).name, closed: shut.has(x.id) })) : [],
+        reports: (await reportsOf(k.id, r.live)).map((x) => ({ point: x.point, name: nameOf(map.points.find((y) => y.id === x.point)), problem: x.kind, times: x.n, first: x.first, last: x.last }))
+      };
     };
     if (p === "/place" && method === "GET") return state();
     if (acts && method === "POST") {
@@ -345,11 +392,10 @@ async function route(req, env, deps) {
     }
     if (!c.email) fail(401, "This Google account has no confirmed email address.");
     const u = await userIdFor(c.sub, sec.salt);
-    await run(db, "INSERT INTO users (id, email, created, last_seen) VALUES (?,?,?,?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, last_seen = excluded.last_seen", u, c.email, now, now);
+    await run(db, "INSERT INTO users (id, email, created, last_seen, hd) VALUES (?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET email = excluded.email, last_seen = excluded.last_seen, hd = excluded.hd", u, c.email, now, now, c.hd || "");
     return { token: await makeSession({ u, exp: now + SESSION_DAYS * DAY }, sec.session) };
   }
-  const session = await readSession((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), sec.session, now);
-  const me = session && await one(db, "SELECT * FROM users WHERE id = ?", session.u);
+  const me = await signedIn();
   if (!me) fail(401, "Sign in with Google first.");
   const admin = String(env.ADMIN_EMAILS || "chetan.vs9202@gmail.com").toLowerCase().split(",").map((s) => s.trim()).includes(me.email);
   const placeFor = async (id, ownerOnly) => {
@@ -376,6 +422,9 @@ async function route(req, env, deps) {
       closed: JSON.parse(p.closed),
       alarm: !!p.alarm,
       v: p.v,
+      priv: !!p.priv,
+      domain: mine ? p.domain : void 0,
+      reports: await reportsOf(p.id, p.live),
       draft: mine ? JSON.parse(p.draft) : void 0,
       rev: mine ? p.rev : void 0,
       changed: mine ? p.draft !== p.live : void 0,
@@ -396,6 +445,7 @@ async function route(req, env, deps) {
       await run(db, "DELETE FROM places WHERE id = ?", p.id);
     }
     await run(db, "DELETE FROM staff WHERE email = ?", me.email);
+    await run(db, "DELETE FROM members WHERE email = ?", me.email);
     await run(db, "DELETE FROM users WHERE id = ?", me.id);
     return { ok: true };
   }
@@ -452,6 +502,7 @@ async function route(req, env, deps) {
     const lim = planOf(p, now);
     if (map.floors.length > lim.floors || map.points.filter((x) => x.t === "spot").length > lim.spots) fail(409, "This map is bigger than the free plan allows. The map visitors see now stays as it is.");
     await run(db, "UPDATE places SET live = draft, live_at = ?2, approver = ?3, v = v + 1, closed = (SELECT json_group_array(value) FROM json_each(places.closed) WHERE value IN (SELECT value FROM json_each(?4))) WHERE id = ?1 AND rev = ?5", p.id, now, approver, JSON.stringify(map.points.map((x) => x.id)), p.rev);
+    await run(db, "DELETE FROM reports WHERE place_id = ? AND point NOT IN (SELECT value FROM json_each(?))", p.id, JSON.stringify(map.points.map((x) => x.id)));
     await note(p.id, me.email, `Published the map, checked by ${approver}`);
     return describe(await again(p.id));
   }
@@ -464,6 +515,37 @@ async function route(req, env, deps) {
     const p = await placeFor(pid);
     await setAlarm(p, body.on === true, me.email);
     return describe(await again(p.id));
+  }
+  if (what === "reports" && method === "DELETE") {
+    const p = await placeFor(pid), r = await one(db, "DELETE FROM reports WHERE id = ? AND place_id = ? RETURNING point, kind", arg || "", p.id), pt = r && p.live && JSON.parse(p.live).points.find((x) => x.id === r.point);
+    if (pt) await note(p.id, me.email, `Checked a report: ${nameOf(pt)} (${REPORTS[r.kind]})`);
+    return describe(await again(p.id));
+  }
+  if (what === "access" && method === "POST") {
+    const p = await placeFor(pid, true), on = body.priv === true, domain = clip(body.domain, 120).toLowerCase().replace(/^@/, "");
+    if (on && !p.priv && !isPro(p, now)) fail(409, "Private maps are part of CrowdHawk Pro.");
+    if (on && !p.priv && body.allowed !== true) fail(400, "Tick the box to say you're allowed to map this building.");
+    if (domain && !/^([a-z0-9-]{1,63}\.)+[a-z]{2,24}$/.test(domain)) fail(400, "Type a company domain, such as example.com.");
+    if (["gmail.com", "googlemail.com"].includes(domain)) fail(400, "Anyone can have a Gmail address. Type your company's own domain, or add people one by one.");
+    await run(db, "UPDATE places SET priv = ?, domain = ?, v = v + 1 WHERE id = ?", on ? 1 : 0, on ? domain : p.domain, p.id);
+    if (on !== !!p.priv) await note(p.id, me.email, on ? "Made the map private, and confirmed they may map this building" : "Made the map open to everyone with a QR code");
+    else if (on && domain !== p.domain) await note(p.id, me.email, domain ? `Let everyone at ${domain} open the map` : "Stopped the company sign-in");
+    return describe(await again(p.id));
+  }
+  if (what === "members" && ["GET", "POST", "DELETE"].includes(method)) {
+    const p = await placeFor(pid, true);
+    let bad = [];
+    if (method === "DELETE") await run(db, "DELETE FROM members WHERE place_id = ? AND email = ?", p.id, clip(body.email, 120).toLowerCase());
+    if (method === "POST") {
+      if (!isPro(p, now)) fail(409, "Private maps are part of CrowdHawk Pro.");
+      const list = [...new Set(String(body.emails || "").toLowerCase().split(/[\s,;]+/).filter(Boolean))], good = list.filter(isEmail);
+      bad = list.filter((e) => !isEmail(e)).slice(0, 5).map((e) => clip(e, 60));
+      if (!good.length) fail(400, "Check the email addresses.");
+      const had = (await one(db, "SELECT COUNT(*) AS n FROM members WHERE place_id = ?1 AND email NOT IN (SELECT value FROM json_each(?2))", p.id, JSON.stringify(good))).n;
+      if (had + good.length > MEMBERS) fail(409, `You can add up to ${MEMBERS} people one by one. For more, use your company's domain.`);
+      await run(db, "INSERT OR IGNORE INTO members (place_id, email, created) SELECT ?1, value, ?2 FROM json_each(?3)", p.id, now, JSON.stringify(good));
+    }
+    return { members: (await all(db, "SELECT email FROM members WHERE place_id = ? ORDER BY email", p.id)).map((x) => x.email), max: MEMBERS, bad };
   }
   if (what === "staff" && (method === "POST" || method === "DELETE")) {
     const p = await placeFor(pid, true), email = clip(body.email, 120).toLowerCase(), max = planOf(p, now).staff;
@@ -535,6 +617,8 @@ async function handlePaddle(env, ev, now) {
 async function purge(db, now = Date.now()) {
   await run(db, "DELETE FROM hits WHERE ends <= ?", now);
   await run(db, "DELETE FROM log WHERE at < ?", now - 400 * DAY);
+  await run(db, "DELETE FROM reports WHERE last < ?", now - 30 * DAY);
+  await run(db, "DELETE FROM users WHERE last_seen < ? AND NOT EXISTS (SELECT 1 FROM places WHERE owner = users.id) AND NOT EXISTS (SELECT 1 FROM staff WHERE email = users.email)", now - 60 * DAY);
   await run(db, "DELETE FROM images WHERE at < ? AND NOT EXISTS (SELECT 1 FROM places p WHERE p.id = images.place_id AND (instr(p.draft, images.id) OR instr(COALESCE(p.live, ''), images.id)))", now - 30 * DAY);
 }
 var HEAD = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
@@ -551,7 +635,7 @@ var worker_default = {
       "Vary": "Origin"
     } : {} });
     if (!env.DB) return respond({ error: "The server isn't set up yet." }, 503, cors);
-    const max = path === "/paddle/webhook" ? 262144 : /\/images$/.test(path) ? IMAGE_MAX + 200 : /\/draft$/.test(path) ? 3e5 : 8192;
+    const max = path === "/paddle/webhook" ? 262144 : /\/images$/.test(path) ? IMAGE_MAX + 200 : /\/draft$/.test(path) ? 3e5 : /\/members$/.test(path) ? 65536 : 8192;
     if (Number(req.headers.get("Content-Length") || 0) > max) return respond({ error: "Too big." }, 413, cors);
     try {
       if (path === "/paddle/webhook" && req.method === "POST") {
@@ -569,7 +653,7 @@ var worker_default = {
       if (!cors && origin) return respond({ error: "CrowdHawk only." }, 403, "");
       return respond(await route(req, env, deps), 200, cors);
     } catch (e) {
-      if (e instanceof HttpError) return respond({ error: e.message }, e.status, cors);
+      if (e instanceof HttpError) return respond({ error: e.message, ...e.more }, e.status, cors);
       return respond({ error: "Something went wrong. Try again." }, 500, cors);
     }
   },

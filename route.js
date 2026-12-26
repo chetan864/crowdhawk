@@ -4,7 +4,7 @@
 //   * nobody is sent up if there is an open way out on their floor or below, and never up and then down again;
 //   * for people who can't use stairs: an open door without steps, or else an open safe waiting place;
 //   * if there is no open way, it says so. It never guesses.
-// map: {floors: [{id, name, h, m, img}], lowest floor first; points: [{id, f, x, y, t, n, s}]; paths: [[id, id]]}
+// map: {floors: [{id, name, h, m, img}], lowest floor first; points: [{id, f, x, y, t, n, s, g}]; paths: [[id, id]]}
 // x runs from 0 to 1 across the floor picture, y uses the same scale, h is the picture's height, m its width in metres.
 export const TYPES = {exit: "Exit", entry: "Entrance", stairs: "Stairs", lift: "Lift", refuge: "Safe waiting place", spot: "QR code spot", path: "Corridor"};
 export const LIMIT = {points: 600, paths: 1500, floors: 12};
@@ -26,7 +26,8 @@ export function cleanMap(m) {
   for (const p of m.points) {
     if (!p || !idOk(p.id) || P.has(p.id) || !F.has(p.f) || !Object.hasOwn(TYPES, p.t)) return null;
     const c = {id: p.id, f: p.f, x: +num(p.x, 0, 1).toFixed(4), y: +num(p.y, 0, F.get(p.f).h).toFixed(4), t: p.t, n: text(p.n, 40)};
-    if (p.s && (p.t === "exit" || p.t === "entry")) c.s = 1;
+    if (p.s && isDoor(p)) c.s = 1;
+    if (isDoor(p) && Array.isArray(p.g) && p.g.length === 2 && Math.abs(p.g[0]) <= 90 && Math.abs(p.g[1]) <= 180 && p.g.every(Number.isFinite)) c.g = p.g.map(v => +v.toFixed(6));   // where the door is outside, for directions
     P.set(c.id, c); points.push(c);
   }
   for (const e of m.paths) {
@@ -52,7 +53,7 @@ export function graph(map) {
   return {map, P, F, near};
 }
 
-const isDoor = p => p.t === "exit" || p.t === "entry";
+export const isDoor = p => p.t === "exit" || p.t === "entry";
 // The shortest open way out from one point. The person can already be standing at a closed point, so only the start may be closed.
 export function wayOut(g, closed, start, {stepFree = false} = {}) {
   const shut = closed instanceof Set ? closed : new Set(closed || []);
