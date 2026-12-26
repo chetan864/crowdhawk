@@ -6,6 +6,7 @@ const w = world(PAY), o = await w.pro();
 http.createServer(async (q, r) => {
   let b = ""; for await (const c of q) b += c;
   if (q.url === "/free") { w.raw.exec("UPDATE places SET pro_until = 0"); return r.end("ok"); }
+  if (q.url === "/report") { await w.call("", "POST", `/p/${o.p.pub}/report`, {point: "gate1", kind: "blocked"}); return r.end("ok"); }
   if (q.url.startsWith("/moved/")) { r.writeHead(302, {Location: "/stolen"}); return r.end(); }
   if (q.url.startsWith("/broken/")) { r.writeHead(502); return r.end("<html>"); }
   if (q.url.startsWith("/slow/")) return;

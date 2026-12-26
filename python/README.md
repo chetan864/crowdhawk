@@ -42,16 +42,39 @@ def smoke_at_gate_3():               # sound the alarm first, then call this
         print("Not closed in CrowdHawk:", e)      # tell a person, who can close it on the staff page
 ```
 
+## Hear about blocked exits
+
+Anyone in the building can scan a QR code and report a blocked or locked way. Check once a minute, and tell the people who can go and look:
+
+```python
+import time
+from crowdhawk import CrowdHawk, CrowdHawkError
+
+ch, told = CrowdHawk(), {}
+while True:
+    try:
+        for r in ch.reports():
+            if told.get((r["point"], r["problem"])) != r["last"]:
+                told[r["point"], r["problem"]] = r["last"]
+                print(f"Please check {r['name']}: {r['problem']}")      # send it to your team's chat instead
+    except CrowdHawkError as e:
+        print("Couldn't check:", e)
+    time.sleep(60)
+```
+
+A person should always look before anything is closed. A report changes nobody else's way out by itself.
+
 ## Everything it can do
 
 | Call | What it does |
 |---|---|
-| `ch.place()` | The exits, stairs, lifts and waiting places, and which are closed |
+| `ch.place()` | The exits, stairs, lifts and waiting places, which are closed, and what people reported |
+| `ch.reports()` | Only the reports: `point`, `name`, `problem` (`blocked`, `locked` or `wrong`), `times`, `first` and `last` |
 | `ch.close(point)` | Close one. Closing it again changes nothing |
 | `ch.open(point)` | Open it again. Only do this when a person has checked it |
 | `ch.leave_now(True)` | Show "Leave the building now" on every open map. `False` takes it down |
 
-`point` is an id, or a point from `place()`. Each call returns the whole place as it is now.
+`point` is an id, or a point from `place()`. Each call returns the whole place as it is now, except `reports()`, which returns a list. `first` and `last` are in milliseconds, UTC.
 
 ## When something goes wrong
 

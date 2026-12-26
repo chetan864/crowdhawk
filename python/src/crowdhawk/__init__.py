@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["CrowdHawk", "CrowdHawkError"]
 
 API = "https://crowdhawk-api.chetan-vs9202.workers.dev/v1"
@@ -91,10 +91,18 @@ class CrowdHawk:
             raise CrowdHawkError(str(message or f"CrowdHawk sent an answer this package can't read (HTTP {status})."), status)
         return answer
 
-    # ----- each of these returns the whole place, as it is now -----
+    # ----- each of these returns the whole place, as it is now (reports() returns a list) -----
     def place(self):
-        """The published map's exits, stairs, lifts and waiting places, and which are closed."""
+        """The published map's exits, stairs, lifts and waiting places, which are closed, and what people reported."""
         return self._call("GET", "/place")
+
+    def reports(self):
+        """What people inside reported, newest first, until staff close it or say it's clear.
+
+        Each one has `point`, `name`, `problem` ("blocked", "locked" or "wrong"), `times`, `first` and `last`
+        (milliseconds, UTC). Nobody has checked these yet, so send a person to look before you close anything.
+        """
+        return self._call("GET", "/place").get("reports") or []
 
     def close(self, point):
         """Close an exit, a staircase or another point. Closing it again changes nothing."""
@@ -119,9 +127,9 @@ def _id(x):
 
 
 def main():
-    """`crowdhawk` in a terminal: checks your key and lists your exits. It never closes or opens anything."""
+    """`crowdhawk` in a terminal: checks your key and lists your exits and reports. It never closes or opens anything."""
     if len(sys.argv) > 1:                       # a key typed here would stay in the terminal's history
-        print("crowdhawk " + __version__ if sys.argv[1] in ("-V", "--version") else "Set CROWDHAWK_KEY to your API key, then run: crowdhawk\nIt checks the key and lists your exits.")
+        print("crowdhawk " + __version__ if sys.argv[1] in ("-V", "--version") else "Set CROWDHAWK_KEY to your API key, then run: crowdhawk\nIt checks the key, and lists your exits and any reports.")
         return 0
     try:
         p = CrowdHawk().place()
@@ -133,6 +141,9 @@ def main():
     print(f"Your key works. {plain(p['place'])}:" + (" LEAVE NOW is on." if p["leave_now"] else ""))
     for x in p["points"]:
         print(f"  {plain(x['id'])}  {plain(x['name'])}, {plain(x['floor'])}: " + ("closed" if x["closed"] else "open"))
+    says = {"blocked": "is blocked", "locked": "is locked", "wrong": "doesn't match the map"}
+    for r in p.get("reports") or []:
+        print(f"  Reported, not checked yet: {plain(r['name'])} {says.get(r['problem'], plain(r['problem']))} ({plain(r['times'])}x)")
     if not p["points"]:
         print("  No map is published yet.")
     return 0

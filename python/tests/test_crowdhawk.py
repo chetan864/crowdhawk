@@ -54,6 +54,12 @@ def test_calls(api, do, method, path, body):
     assert h["Authorization"] == "Bearer " + KEY and h["User-Agent"].startswith("crowdhawk-python/") and "Origin" not in h
 
 
+def test_reports(api):
+    ch, seen, answers = api
+    answers += [(200, {"place": "City Mall"}, {}), (200, {"reports": [{"point": P}]}, {})]
+    assert ch.reports() == [] and ch.reports() == [{"point": P}] and seen[0][:2] == ("GET", "/v1/place")
+
+
 @pytest.mark.parametrize("bad", [1, 0, None, "false", "on"])
 def test_leave_now_needs_true_or_false(api, bad):
     ch, seen, _ = api
@@ -131,7 +137,7 @@ def test_command(monkeypatch, capsys):
     monkeypatch.delenv("CROWDHAWK_KEY", raising=False)
     assert crowdhawk.main() == 1 and "CROWDHAWK_KEY" in capsys.readouterr().err
     monkeypatch.setenv("CROWDHAWK_KEY", KEY)
-    monkeypatch.setattr(CrowdHawk, "place", lambda self: {"place": "City Mall", "leave_now": True, "points": [{"id": P, "name": "Gate\x1b[2J 3", "floor": "Ground floor", "closed": True}]})
+    monkeypatch.setattr(CrowdHawk, "place", lambda self: {"place": "City Mall", "leave_now": True, "points": [{"id": P, "name": "Gate\x1b[2J 3", "floor": "Ground floor", "closed": True}], "reports": [{"point": P, "name": "Gate\x1b[2J 3", "problem": "locked", "times": 2, "first": 1, "last": 2}]})
     assert crowdhawk.main() == 0
     out = capsys.readouterr().out
-    assert "Ground floor: closed" in out and "LEAVE NOW is on" in out and "\x1b" not in out and KEY not in out
+    assert "Ground floor: closed" in out and "LEAVE NOW is on" in out and "Gate[2J 3 is locked (2x)" in out and "\x1b" not in out and KEY not in out

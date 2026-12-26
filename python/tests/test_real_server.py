@@ -43,6 +43,18 @@ def test_a_smoke_sensor_closes_a_gate(mall):
     assert not any(x["closed"] for x in ch.open(gate["id"])["points"])
 
 
+def test_someone_reports_a_blocked_gate(mall):
+    ch = mall["ch"]
+    assert ch.reports() == []
+    for _ in range(2):
+        urllib.request.urlopen(mall["base"] + "/report").read()
+    (r,) = ch.reports()
+    assert (r["name"], r["problem"], r["times"]) == ("Gate 1", "blocked", 2) and r["last"] >= r["first"] > 1.7e12
+    assert mall["seen"]()["closed"] == []                # nothing changes for visitors before a person looks
+    ch.close(r["point"])
+    assert ch.reports() == []
+
+
 def test_refusals(mall):
     ch = mall["ch"]
     said(404, ch.close, "zzzzzzzz")

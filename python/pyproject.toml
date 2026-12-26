@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crowdhawk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Let a fire panel, door sensor or your own software close an exit in CrowdHawk, so visitors see another way out."
 readme = "README.md"
 requires-python = ">=3.9"
